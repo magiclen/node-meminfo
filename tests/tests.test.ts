@@ -1,30 +1,49 @@
-import { free, meminfo } from "../src/lib.js";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+
+import { free, meminfo } from "../src/index.ts";
 
 describe("meminfo", () => {
-    it("should get data from /proc/meminfo", () => {
+    it("gets all fields from /proc/meminfo", () => {
         const result = meminfo();
 
-        expect(typeof result).toBe("object");
+        assert.ok(result.MemTotal > 0);
+        assert.equal(result.MemTotal % 1024, 0);
+
+        for (const value of Object.values(result)) {
+            assert.ok(Number.isSafeInteger(value));
+        }
     });
 });
 
 describe("free", () => {
-    it("should get data from /proc/meminfo and the output format is like the \"free\" command ", () => {
+    it("gets memory information in the same format as the free command", () => {
+        const { mem, swap } = free();
+
+        const values = [
+            mem.total,
+            mem.used,
+            mem.free,
+            mem.shared,
+            mem.buffers,
+            mem.cache,
+            mem.available,
+            swap.total,
+            swap.used,
+            swap.free,
+            swap.cache,
+        ];
+
+        for (const value of values) {
+            assert.ok(Number.isSafeInteger(value));
+        }
+    });
+
+    it("has the same totals as meminfo", () => {
+        const info = meminfo();
         const result = free();
 
-        expect(typeof result).toBe("object");
-        expect(typeof result.mem).toBe("object");
-        expect(typeof result.swap).toBe("object");
-        expect(typeof result.mem.total).toBe("number");
-        expect(typeof result.mem.used).toBe("number");
-        expect(typeof result.mem.free).toBe("number");
-        expect(typeof result.mem.shared).toBe("number");
-        expect(typeof result.mem.buffers).toBe("number");
-        expect(typeof result.mem.cache).toBe("number");
-        expect(typeof result.mem.available).toBe("number");
-        expect(typeof result.swap.total).toBe("number");
-        expect(typeof result.swap.used).toBe("number");
-        expect(typeof result.swap.free).toBe("number");
-        expect(typeof result.swap.cache).toBe("number");
+        assert.equal(result.mem.total, info.MemTotal);
+        assert.equal(result.swap.total, info.SwapTotal);
     });
 });

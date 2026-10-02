@@ -2,8 +2,8 @@
 name = "node-meminfo"
 version = "4.0.0"
 authors = ["Magic Len <len@magiclen.org>"]
-edition = "2021"
-rust-version = "1.65"
+edition = "2024"
+rust-version = "1.88"
 repository = "https://github.com/magiclen/node-meminfo"
 homepage = "https://magiclen.org/node-meminfo/"
 keywords = ["nodejs", "meminfo", "free"]
@@ -20,10 +20,8 @@ lto = true
 codegen-units = 1
 
 [dependencies]
-napi = "2"
-napi-derive = "2"
-
-scanner-rust = "2"
+napi = "3.14.0"
+napi-derive = "3.6.10"
 
 [build-dependencies]
-napi-build = "2"
+napi-build = "2.6.0"
