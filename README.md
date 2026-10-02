@@ -5,92 +5,136 @@ meminfo For Node.js
 
 Get memory information on Linux.
 
-You need to set up the Rust development environment: [rustup](https://rustup.rs/)
+## Requirements and Installation
+
+Linux, Node.js 24 or later and Rust 1.88 or later are required. Install Rust with [rustup](https://rustup.rs/) and a C compiler for linking.
+
+```sh
+npm install node-meminfo
+```
+
+Installation compiles the native module from source using the included `Cargo.lock`. There are no prebuilt platform packages. Package managers that block dependency build scripts must allow the `node-meminfo` install script; for pnpm, approve `node-meminfo` with `pnpm approve-builds` and rebuild it with `pnpm rebuild node-meminfo`. If npm requires script approval, use `npm install-scripts approve node-meminfo` followed by `npm rebuild node-meminfo`.
 
 ## Usage
 
-You can use the `meminfo` function to get the fields and values from `/proc/meminfo`.
+### meminfo
 
-If you like to use the `free` command on Linux, you probably prefer to use the `free` function to get the objects which have the same fields as the `free` command does.
+The `meminfo` function gets all fields and values from `/proc/meminfo`. The values are in bytes, except the `HugePages_*` fields, which are page counts.
 
 ```typescript
-import { meminfo, free } from "node-meminfo";
+import { meminfo } from "node-meminfo";
 
 console.log(meminfo());
 /*
 {
-    MemTotal: 33638309888,
-    MemFree: 6813110272,
-    MemAvailable: 25217355776,
-    Buffers: 45658112,
-    Cached: 17956536320,
-    SwapCached: 0,
-    Active: 20752044032,
-    Inactive: 4362379264,
-    'Active(anon)': 7117885440,
-    'Inactive(anon)': 199598080,
-    'Active(file)': 13634158592,
-    'Inactive(file)': 4162781184,
-    Unevictable: 1343488,
-    Mlocked: 1343488,
-    SwapTotal: 0,
-    SwapFree: 0,
-    Dirty: 1826816,
+    MemTotal: 66645020672,
+    MemFree: 914055168,
+    MemAvailable: 45735542784,
+    Buffers: 2629632,
+    Cached: 42922389504,
+    SwapCached: 8396800,
+    Active: 11555053568,
+    Inactive: 46985338880,
+    'Active(anon)': 8459821056,
+    'Inactive(anon)': 8526344192,
+    'Active(file)': 3095232512,
+    'Inactive(file)': 38458994688,
+    Unevictable: 93741056,
+    Mlocked: 114688,
+    SwapTotal: 8192520192,
+    SwapFree: 6442967040,
+    Zswap: 0,
+    Zswapped: 0,
+    Dirty: 1622016,
     Writeback: 0,
-    AnonPages: 6723411968,
-    Mapped: 1297338368,
-    Shmem: 205258752,
-    Slab: 1387651072,
-    SReclaimable: 1089368064,
-    SUnreclaim: 298283008,
-    KernelStack: 23089152,
-    PageTables: 84766720,
+    AnonPages: 15701975040,
+    Mapped: 2233372672,
+    Shmem: 1370796032,
+    KReclaimable: 4012236800,
+    Slab: 5578682368,
+    SReclaimable: 4012236800,
+    SUnreclaim: 1566445568,
+    KernelStack: 59473920,
+    PageTables: 204087296,
+    SecPageTables: 8339456,
     NFS_Unstable: 0,
     Bounce: 0,
     WritebackTmp: 0,
-    CommitLimit: 16819154944,
-    Committed_AS: 18899087360,
+    CommitLimit: 41515028480,
+    Committed_AS: 89246199808,
     VmallocTotal: 35184372087808,
-    VmallocUsed: 0,
+    VmallocUsed: 193331200,
     VmallocChunk: 0,
+    Percpu: 26640384,
     HardwareCorrupted: 0,
-    AnonHugePages: 3951034368,
-    ShmemHugePages: 0,
+    AnonHugePages: 79691776,
+    ShmemHugePages: 25165824,
     ShmemPmdMapped: 0,
+    FileHugePages: 0,
+    FilePmdMapped: 0,
     CmaTotal: 0,
     CmaFree: 0,
+    Unaccepted: 0,
+    Balloon: 0,
     HugePages_Total: 0,
     HugePages_Free: 0,
     HugePages_Rsvd: 0,
     HugePages_Surp: 0,
     Hugepagesize: 2097152,
-    DirectMap4k: 3071623168,
-    DirectMap2M: 26895974400,
-    DirectMap1G: 5368709120
+    Hugetlb: 0,
+    DirectMap4k: 12566372352,
+    DirectMap2M: 54299459584,
+    DirectMap1G: 3221225472
 }
 */
+```
+
+### free
+
+If you like to use the `free` command on Linux, you probably prefer to use the `free` function. It returns the same values as `free -b -w` of procps-ng 4.
+
+```typescript
+import { free } from "node-meminfo";
 
 console.log(free());
 /*
-{ 
-    mem: { 
-        total: 33638309888,
-        used: 7504060416,
-        free: 6697676800,
-        shared: 211382272,
-        buff: 45658112,
-        cache: 19390914560,
-        available: 25142546432
+{
+    mem: {
+        total: 66645020672,
+        used: 20909477888,
+        free: 914055168,
+        shared: 1370796032,
+        buffers: 2629632,
+        cache: 46934626304,
+        available: 45735542784
     },
     swap: {
-        total: 0,
-        used: 0, 
-        free: 0,
-        cache: 0
+        total: 8192520192,
+        used: 1749553152,
+        free: 6442967040,
+        cache: 8396800
     }
 }
 */
 ```
+
+All values are in bytes and are calculated from the fields of `/proc/meminfo` as follows.
+
+| Field           | Calculation               |
+| --------------- | ------------------------- |
+| `mem.total`     | `MemTotal`                |
+| `mem.used`      | `MemTotal - MemAvailable` |
+| `mem.free`      | `MemFree`                 |
+| `mem.shared`    | `Shmem`                   |
+| `mem.buffers`   | `Buffers`                 |
+| `mem.cache`     | `Cached + SReclaimable`   |
+| `mem.available` | `MemAvailable`            |
+| `swap.total`    | `SwapTotal`               |
+| `swap.used`     | `SwapTotal - SwapFree`    |
+| `swap.free`     | `SwapFree`                |
+| `swap.cache`    | `SwapCached`              |
+
+Like procps-ng, `MemFree` is used as `MemAvailable` if `MemAvailable` is missing or larger than `MemTotal` (for example, in some LXC containers).
 
 ## License
 
